@@ -8,7 +8,7 @@
 
 The stack is three services: Open WebUI, LiteLLM and Postgres.
 
-- **Upstream images, pinned.** Open WebUI runs from `ghcr.io/open-webui/open-webui:v0.12.4` (the plain image, no bundled Ollama) and LiteLLM from `ghcr.io/berriai/litellm:v1.108.5`, its current stable release. A redeploy never pulls an untested version; upgrading is bumping the tag.
+- **Upstream images, pinned.** Open WebUI runs from `ghcr.io/open-webui/open-webui:v0.12.4` (the plain image, no bundled Ollama) and LiteLLM from `ghcr.io/berriai/litellm:v1.112.9`. A redeploy never pulls an untested version; upgrading is bumping the tag.
 - **Wired over the private network.** Open WebUI talks to LiteLLM at its private address using LiteLLM's master key, so no model traffic leaves Railway's network between the two.
 - **Models are managed in LiteLLM.** `STORE_MODEL_IN_DB` is on, so you add models, provider keys, virtual keys and budgets in the LiteLLM admin UI; they are stored in Postgres, and provider keys are encrypted with a generated salt key.
 - **One Postgres, two databases.** Open WebUI keeps users, chats and settings in the `openwebui` database; LiteLLM keeps models, keys and spend logs in its own `litellm` database, created on Postgres's first boot. Both run their migrations on start.
@@ -51,7 +51,9 @@ The stack is three services: Open WebUI, LiteLLM and Postgres.
 
 **Single instance.** Open WebUI runs as one replica. Running several replicas needs Redis for websockets (`REDIS_URL`, `WEBSOCKET_MANAGER=redis`) and shared storage, which this template leaves out to stay lean.
 
-**Resources.** On Railway the stack idled at about 1.8 GB of RAM: Open WebUI about 890 MB (it keeps the local embedding model for document search loaded), LiteLLM about 820 MB and Postgres about 60 MB. Both apps need more than the Trial plan's 512 MB per service, so use the Hobby plan or above.
+**Resources.** Give LiteLLM at least 1.5 GB of memory. It used about 1.1 GB at idle in our test. Allow more for traffic. Open WebUI used about 900 MB at idle with the embedding model loaded. Both apps need more than 512 MB per service.
+
+**Upgrading an existing deployment.** Back up both databases and keep the original master and salt keys. Set the LiteLLM service image to `ghcr.io/berriai/litellm:v1.112.9` and Postgres to `postgres:17.12-alpine` if you are on 17.11. The earlier LiteLLM 1.108.5 image is affected by a [critical authentication issue](https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534). Verify the model list in Open WebUI after the services restart.
 
 ## Why Deploy Open WebUI + LiteLLM on Railway?
 
